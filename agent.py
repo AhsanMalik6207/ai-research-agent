@@ -25,8 +25,12 @@ DEPTHS = {
     "Deep": (5, "about 1400 words"),
 }
 
-SWITCH_ERRORS = ("429", "resource_exhausted", "quota", "503", "unavailable",
-                 "overloaded", "500", "404", "not_found")
+# A bad key fails on every model, so stop at once for these.
+KEY_ERRORS = ("api key not valid", "api_key_invalid", "401", "403", "permission_denied")
+
+
+class SearchError(Exception):
+    pass
 
 
 def make_search_tool(sources: dict):
@@ -52,6 +56,9 @@ def run_once(topic: str, depth: str, model: str, api_key: str):
     searches, length = DEPTHS[depth]
     sources = {}
     llm = LLM(model=f"gemini/{model}", api_key=api_key)
+    # CrewAI detects tool support from a version number in the name, and
+    # "gemini-helium" has none, so switch it on or the agent cannot search.
+    llm.supports_tools = True
 
     researcher = Agent(
         role="Senior research analyst",
@@ -81,7 +88,7 @@ def run_once(topic: str, depth: str, model: str, api_key: str):
 
     result = Crew(agents=[researcher], tasks=[task]).kickoff()
     if not sources:
-        raise RuntimeError("The web search returned nothing. Please try again shortly.")
+        raise SearchError("DuckDuckGo returned no results. Wait a minute and try again.")
     return result.raw, sources
 
 
@@ -92,8 +99,11 @@ def research(topic: str, depth: str, api_key: str):
         try:
             report, sources = run_once(topic, depth, model, api_key)
             return report, sources, model
+        except SearchError:
+            raise
         except Exception as error:
-            if not any(code in str(error).lower() for code in SWITCH_ERRORS):
+            print(f"{model} failed: {error!r}")
+            if any(code in str(error).lower() for code in KEY_ERRORS):
                 raise
             last_error = error
-    raise RuntimeError(f"All models are busy or out of quota. Last error: {last_error}")
+    raise RuntimeError(f"No model could finish. Last error: {last_error}")
