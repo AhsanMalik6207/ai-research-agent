@@ -9,17 +9,17 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600&display=swap');
 html, body, .stApp p, .stApp li, input, textarea { font-family: 'Source Sans 3', sans-serif; }
 h1, h2, h3 { font-family: 'Fraunces', serif !important; color: #132238; }
-.hero { background: #132238; border-radius: 18px; padding: 2.2rem 2rem; margin-bottom: 1.5rem; }
+.hero { background: linear-gradient(120deg, #132238 55%, #2747D4); border-radius: 18px; padding: 2.2rem 2rem; margin-bottom: 1.5rem; }
 .hero h1 { color: #FFFFFF !important; font-size: 2.6rem; margin: 0; padding: 0; }
 .hero p { color: #D5DEF2; font-size: 1.1rem; margin: .6rem 0 0; }
-.hero span { display: block; width: 72px; height: 8px; background: #FFD84D; margin-top: 1.1rem; }
+.hero .mark { width: 72px; height: 8px; background: #FFD84D; margin-top: 1.1rem; }
 .stButton button, .stDownloadButton button, .stFormSubmitButton button { border-radius: 10px; font-weight: 600; }
 [data-testid="stForm"] { background: #FFFFFF; border: 1px solid #D5DEF2; border-radius: 14px; }
 </style>
 <div class="hero">
   <h1>Research Desk</h1>
   <p>Give me a topic. I search the web and write you a report with sources.</p>
-  <span></span>
+  <div class="mark"></div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -87,8 +87,8 @@ if submitted:
         except Exception as error:
             status.update(label="Could not finish", state="error")
             print(error)  # full detail goes to the Streamlit Cloud logs
-            st.error("The report could not be written. Wait a minute and try again, "
-                     "or add your own API key in the sidebar.")
+            st.error("The report could not be written. The reason is shown below.")
+            st.code(str(error).replace(api_key, "***")[:1500], language=None, wrap_lines=True)
 
 current = st.session_state.get("current")
 if current:
